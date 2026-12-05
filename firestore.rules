@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentFarmerExists(userId) {
+      return exists(/databases/$(database)/documents/farmers/$(userId));
+    }
+
+    function isValidCropsList(crops) {
+      return crops is list &&
+        crops.size() <= 10 &&
+        (crops.size() == 0 || (crops[0] is string && crops[0].size() >= 1 && crops[0].size() <= 80));
+    }
+
+    // Validation Blueprint: FarmerProfile
+    function isValidFarmerProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'district', 'village', 'farmSizeAcres',
+          'soilType', 'preferredLanguage', 'primaryCrop', 'primaryStage',
+          'crops', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'district', 'village', 'farmSizeAcres',
+          'soilType', 'preferredLanguage', 'primaryCrop', 'primaryStage',
+          'crops', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+        data.village is string && data.village.size() <= 100 &&
+        data.farmSizeAcres is number && data.farmSizeAcres > 0 && data.farmSizeAcres <= 1000 &&
+        data.soilType is string && data.soilType.size() >= 1 && data.soilType.size() <= 80 &&
+        data.preferredLanguage is string && data.preferredLanguage in ['en', 'hi'] &&
+        data.primaryCrop is string && data.primaryCrop.size() >= 1 && data.primaryCrop.size() <= 80 &&
+        data.primaryStage is string && data.primaryStage.size() >= 1 && data.primaryStage.size() <= 80 &&
+        isValidCropsList(data.crops) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CropRecord
+    function isValidCropRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cropName', 'variety', 'sowingDate', 'stage',
+          'irrigationLog', 'fertilizerLog', 'healthObservation',
+          'harvestDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'cropName', 'variety', 'sowingDate', 'stage',
+          'irrigationLog', 'fertilizerLog', 'healthObservation',
+          'harvestDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId &&
+        data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 80 &&
+        data.variety is string && data.variety.size() <= 80 &&
+        data.sowingDate is string && data.sowingDate.size() <= 20 &&
+        data.stage is string && data.stage.size() >= 1 && data.stage.size() <= 80 &&
+        data.irrigationLog is string && data.irrigationLog.size() <= 200 &&
+        data.fertilizerLog is string && data.fertilizerLog.size() <= 200 &&
+        data.healthObservation is string && data.healthObservation.size() <= 400 &&
+        data.harvestDate is string && data.harvestDate.size() <= 20 &&
+        data.status is string && data.status in ['active', 'harvested'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: FarmNote
+    function isValidFarmNote(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'body', 'crop', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'body', 'crop', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+        data.crop is string && data.crop.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ProduceListing
+    function isValidProduceListing(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'cropName', 'quantityQuintals', 'qualityGrade',
+          'expectedPricePerQuintal', 'district', 'location', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'cropName', 'quantityQuintals', 'qualityGrade',
+          'expectedPricePerQuintal', 'district', 'location', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId &&
+        data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 80 &&
+        data.quantityQuintals is number && data.quantityQuintals > 0 && data.quantityQuintals <= 10000 &&
+        data.qualityGrade is string && data.qualityGrade.size() >= 1 && data.qualityGrade.size() <= 40 &&
+        data.expectedPricePerQuintal is number && data.expectedPricePerQuintal > 0 && data.expectedPricePerQuintal <= 500000 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 60 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 120 &&
+        data.status is string && data.status in ['active', 'sold'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Collection: /farmers/{userId}
+    match /farmers/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFarmerProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidFarmerProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'district', 'village', 'farmSizeAcres', 'soilType',
+          'preferredLanguage', 'primaryCrop', 'primaryStage', 'crops', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Subcollection: /farmers/{userId}/cropRecords/{recordId}
+      match /cropRecords/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          isValidCropRecord(incoming(), userId) &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          isValidCropRecord(incoming(), userId) &&
+          existing().status != 'harvested' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId) &&
+          (
+            (
+              incoming().status == 'active' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'cropName', 'variety', 'sowingDate', 'stage', 'irrigationLog',
+                'fertilizerLog', 'healthObservation', 'harvestDate', 'updatedAt'
+              ])
+            ) ||
+            (
+              incoming().status == 'harvested' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'stage', 'harvestDate', 'healthObservation', 'status', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          parentFarmerExists(userId);
+      }
+
+      // Subcollection: /farmers/{userId}/farmNotes/{noteId}
+      match /farmNotes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isOwner(userId) &&
+          isValidFarmNote(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isOwner(userId) &&
+          isValidFarmNote(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'crop', 'updatedAt']);
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(noteId) &&
+          isOwner(userId) &&
+          parentFarmerExists(userId);
+      }
+
+      // Subcollection: /farmers/{userId}/produceListings/{listingId}
+      match /produceListings/{listingId} {
+        allow get: if isValidId(userId) && isValidId(listingId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(listingId) &&
+          isOwner(userId) &&
+          isValidProduceListing(incoming(), userId) &&
+          incoming().status == 'active' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(listingId) &&
+          isOwner(userId) &&
+          isValidProduceListing(incoming(), userId) &&
+          existing().status != 'sold' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          parentFarmerExists(userId) &&
+          (
+            (
+              incoming().status == 'active' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'cropName', 'quantityQuintals', 'qualityGrade',
+                'expectedPricePerQuintal', 'district', 'location', 'updatedAt'
+              ])
+            ) ||
+            (
+              incoming().status == 'sold' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(listingId) &&
+          isOwner(userId) &&
+          parentFarmerExists(userId);
+      }
+    }
+  }
+}

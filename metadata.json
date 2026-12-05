@@ -1,0 +1,6 @@
+{
+  "name": "KisanMitra AI",
+  "description": "Smart farming companion for Bihar's farmers — AI crop diagnosis, Hindi/English farming assistant, smart irrigation, mandi price intelligence, buyer discovery, and offline-first PWA crop management.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

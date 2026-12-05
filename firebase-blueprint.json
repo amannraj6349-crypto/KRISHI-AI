@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Private farmer profile and farm details for a Bihar farmer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "farmSizeAcres": {
+          "type": "number"
+        },
+        "soilType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi"]
+        },
+        "primaryCrop": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "primaryStage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "crops": {
+          "type": "array",
+          "description": "Up to 10 cultivated crop names"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "district",
+        "village",
+        "farmSizeAcres",
+        "soilType",
+        "preferredLanguage",
+        "primaryCrop",
+        "primaryStage",
+        "crops",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CropRecord": {
+      "title": "CropRecord",
+      "description": "Seasonal crop tracking record for a farmer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "variety": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sowingDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "irrigationLog": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "fertilizerLog": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "healthObservation": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "harvestDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "harvested"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cropName",
+        "variety",
+        "sowingDate",
+        "stage",
+        "irrigationLog",
+        "fertilizerLog",
+        "healthObservation",
+        "harvestDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmNote": {
+      "title": "FarmNote",
+      "description": "Offline-capable field observation or farming reminder note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "crop": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "body", "crop", "createdAt", "updatedAt"]
+    },
+    "ProduceListing": {
+      "title": "ProduceListing",
+      "description": "Farmer produce listing prepared for buyer outreach.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantityQuintals": {
+          "type": "number"
+        },
+        "qualityGrade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "expectedPricePerQuintal": {
+          "type": "number"
+        },
+        "district": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "sold"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cropName",
+        "quantityQuintals",
+        "qualityGrade",
+        "expectedPricePerQuintal",
+        "district",
+        "location",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/farmers/{userId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Private farmer profile owned exclusively by userId."
+    },
+    "/farmers/{userId}/cropRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/CropRecord" },
+      "description": "Private crop cycle records owned by the parent farmer."
+    },
+    "/farmers/{userId}/farmNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/FarmNote" },
+      "description": "Private offline-first field notes owned by the parent farmer."
+    },
+    "/farmers/{userId}/produceListings/{listingId}": {
+      "schema": { "$ref": "#/entities/ProduceListing" },
+      "description": "Private farmer produce listings owned by the parent farmer."
+    }
+  }
+}
